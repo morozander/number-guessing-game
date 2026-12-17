@@ -8,8 +8,6 @@ USER=$($PSQL "SELECT * FROM users WHERE username = '$ENTERED_USERNAME'")
 
 SECRET_NUMBER=$(echo "$((RANDOM % 1000 + 1))")
 
-echo "SECRET_NUMBER: $SECRET_NUMBER"
-
 GUESS_NUMBER() {
   # get user_id
   USER_ID=$($PSQL "SELECT user_id FROM users WHERE username='$ENTERED_USERNAME'")
@@ -23,15 +21,12 @@ GUESS_NUMBER() {
   else 
     # get game_id
     GAME_ID=$($PSQL "SELECT game_id FROM games WHERE user_id='$USER_ID' ORDER BY game_id DESC LIMIT 1")
-    echo "GAME_ID: $GAME_ID"
+
     # update game if exists
     UPDATED_GAME_RESULT=$($PSQL "UPDATE games SET guesses_count = guesses_count + 1 WHERE game_id='$GAME_ID'")
   fi
   
   read PROMPT_NUMBER
-
-  echo "SECRET_NUMBER: $SECRET_NUMBER"
-  echo "PROMPT_NUMBER: $PROMPT_NUMBER"
 
   if [[ PROMPT_NUMBER -lt SECRET_NUMBER ]];
   then
@@ -45,12 +40,11 @@ GUESS_NUMBER() {
   then
     # get game_id
     GAME_ID=$($PSQL "SELECT game_id FROM games WHERE user_id='$USER_ID' ORDER BY game_id DESC LIMIT 1")
-    echo "GAME_ID: $GAME_ID"
+
     # update game has_won
     UPDATED_GAME_WON=$($PSQL "UPDATE games SET has_won = TRUE WHERE game_id='$GAME_ID'")
-    echo "equal"
   else
-    echo "else"
+
   fi
 }
 
