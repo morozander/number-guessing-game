@@ -2,7 +2,7 @@
 
 PSQL="psql --username=freecodecamp --dbname=number_guess -t --no-align -c"
 
-echo -e "\nEnter your username:\n"
+echo "Enter your username:"
 read ENTERED_USERNAME
 USER=$($PSQL "SELECT * FROM users WHERE username = '$ENTERED_USERNAME'")
 
@@ -28,30 +28,40 @@ GUESS_NUMBER() {
   
   read PROMPT_NUMBER
 
-  if [[ PROMPT_NUMBER -lt SECRET_NUMBER ]];
+  # if input is not a number
+  if [[ ! $PROMPT_NUMBER =~ ^[0-9]+$ ]]
   then
-    echo "It's lower than that, guess again:"
+    echo "That is not an integer, guess again:"
     GUESS_NUMBER
-  elif [[ PROMPT_NUMBER -gt SECRET_NUMBER ]];
+  fi
+
+  if [[ $PROMPT_NUMBER -lt $SECRET_NUMBER ]];
   then
     echo "It's higher than that, guess again:"
     GUESS_NUMBER
-  elif [[ PROMPT_NUMBER -eq SECRET_NUMBER ]];
+  elif [[ $PROMPT_NUMBER -gt $SECRET_NUMBER ]];
+  then
+    echo "It's lower than that, guess again:"
+    GUESS_NUMBER
+  elif [[ $PROMPT_NUMBER -eq $SECRET_NUMBER ]];
   then
     # get game_id
     GAME_ID=$($PSQL "SELECT game_id FROM games WHERE user_id='$USER_ID' ORDER BY game_id DESC LIMIT 1")
 
     # update game has_won
     UPDATED_GAME_WON=$($PSQL "UPDATE games SET has_won = TRUE WHERE game_id='$GAME_ID'")
-  else
 
+    # number of guess
+    NUMBER_OF_GUESSES=$($PSQL "SELECT guesses_count from games WHERE game_id='$GAME_ID'")
+
+    echo "You guessed it in $NUMBER_OF_GUESSES tries. The secret number was $SECRET_NUMBER. Nice job!"
   fi
 }
 
 if [[ -z $USER ]]
 then
   # new user
-  echo -e "\nWelcome, $ENTERED_USERNAME! It looks like this is your first time here\n"
+  echo -e "\nWelcome, $ENTERED_USERNAME! It looks like this is your first time here.\n"
 
   # insert new user
   INSERT_USER_RESULT=$($PSQL "INSERT INTO users(username) VALUES('$ENTERED_USERNAME')")
@@ -64,7 +74,7 @@ else
   # games_played
   GAMES_PLAYED=$($PSQL "SELECT count(*) FROM games WHERE user_id='$USER_ID'")
   # best game
-  BEST_GAME=$($PSQL "SELECT MAX(guesses_count) FROM games WHERE user_id='$USER_ID' AND has_won=TRUE")
+  BEST_GAME=$($PSQL "SELECT MIN(guesses_count) FROM games WHERE user_id='$USER_ID' AND has_won=TRUE")
 
   echo -e "\nWelcome back, $ENTERED_USERNAME! You have played $GAMES_PLAYED games, and your best game took $BEST_GAME guesses.\n"
 
